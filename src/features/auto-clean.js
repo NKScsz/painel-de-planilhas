@@ -17,7 +17,7 @@ const TOTAL_ROW_RX=/^(sub-?total|total|total geral|totais|soma|somat[oó]rio|gra
 const ID_COL_RX=/(^id\b|^id[_\s]|pedido|c[oó]d|n[uú]mero|nota fiscal|^nf\b|protocolo|transa[cç][aã]o|^n[ºo°.]\s)/i;
 function autoClean(t){
   let cols=t.columns.map(c=>({...c,name:String(c.name).replace(/\s+/g,' ').trim()||c.name})), rows=t.rows.map(r=>r.slice());
-  const log=[], L=(n,one,many)=>{ if(n) log.push((n===1?one:many).replace('{n}',nf.format(n))); };
+  const log=[...(t.preLog||[])], L=(n,one,many)=>{ if(n) log.push((n===1?one:many).replace('{n}',nf.format(n))); };
   // 1. espaços sobrando e marcadores de vazio
   let sp=0, ph=0;
   rows=rows.map(r=>r.map(v=>{ if(typeof v!=='string') return v; const s=tidy(v); if(s!==v) sp++; if(s==='') return null; if(PLACEHOLDER_RX.test(s)){ ph++; return null; } return s; }));

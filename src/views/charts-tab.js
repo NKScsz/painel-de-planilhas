@@ -5,6 +5,7 @@ import { chartCard, persistCharts } from '../charts/draw-and-pdf.js';
 import { S } from '../core/state.js';
 import { el, toast } from '../core/utils.ts';
 import { askSection } from '../easy/ask.js';
+import { chartChatSection } from '../easy/chart-chat-ui.js';
 import { markStep } from '../easy/checklist.js';
 import { autoTour, helpBar } from '../easy/help.js';
 import { undoToast } from '../easy/simple-mode.js';
@@ -66,7 +67,7 @@ function renderViz(view,meta){
       x.sm?el('div',{class:'sm',text:x.sm}):null));
   view.append(k);
   if (dcol) view.append(el('div',{class:'cmp-note',text:prev?`Variações comparadas com ${rangeTxt(prev.range)}.`:'Escolha um período (por exemplo, “Este mês”) para comparar os indicadores com o período anterior.'}));
-  if (S.mode!=='share'){ const ask=askSection(meta); if(ask) view.append(ask); }
+  if (S.mode!=='share'){ const ask=askSection(meta); if(ask) view.append(ask); const cc=chartChatSection(meta); if(cc) view.append(cc); }
   const an=anomaliesSection(meta); if(an) view.append(an);
   const gsec=goalsSection(meta); if(gsec) view.append(gsec);
   // gráficos

@@ -282,6 +282,9 @@ function aggregate(meta,spec,rows){
   else if (xt==='text'&&entries.length>=2&&entries.length<=36){ // nomes de meses (“Janeiro”, “fev/25”…) ficam na ordem do calendário
     const ms=entries.map(e=>sheetMonth(String(e[0])));
     if (ms.every(Boolean)){ entries=entries.map((e,i)=>[e,ms[i]]).sort((a,b)=>((+a[1].y||0)-(+b[1].y||0))||a[1].m-b[1].m).map(x=>x[0]); ordered=true; }
+    // faixas ("0 a 12 anos", "13 a 17 anos", "60 anos ou mais"): na ordem dos números
+    else { const lab=entries.map(e=>String(e[0])).filter(s=>s!=='(vazio)');
+      if (lab.length>=2&&lab.every(s=>/^\d+\s*(a|até|-|–)\s*\d+|^\d+\s*(anos?\s*)?(ou mais|\+)/i.test(s))){ const n=s=>{ const v=parseInt(s); return isNaN(v)?1e9:v; }; entries.sort((a,b)=>n(a[0])-n(b[0])); ordered=true; } }
   }
   else {
     entries.sort((a,b)=>b[1]-a[1]);

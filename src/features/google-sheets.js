@@ -6,6 +6,9 @@ import { handleWriteError, saveBase } from '../core/storage.js';
 import { el, nf, toast, uid8 } from '../core/utils.ts';
 import { convert } from '../core/values.ts';
 import { autoClean, cleanInfo } from './auto-clean.js';
+import { expandMembers } from '../import/members-import.js';
+// cadastro de membros vindo do Google Forms: arruma a aba principal (a sincronização mantém uma tabela só)
+const membersOnly=t=>{ const m=expandMembers(t,'Membros'); if(!m) return t; const x=m.tables[0]; delete x.group; delete x.sheetLabel; return x; };
 import { applyCalcs, keepCalcs } from './calc-columns.js';
 import { fld, formModal } from './extras.js';
 import { readWorkbook } from '../import/spreadsheet.js';
@@ -35,7 +38,7 @@ function sheetDialog(){
     if (!src){ err.textContent='Cole o link completo da planilha (começa com https://docs.google.com/spreadsheets/d/).'; url.focus(); return false; }
     err.textContent=''; dlg.ok.textContent='Lendo planilha…';
     try{
-      const t=autoClean(await fetchSheetTable(src));
+      const t=autoClean(membersOnly(await fetchSheetTable(src)));
       const meta={id:uid8(),name:name.value.trim()||'Planilha do Google',fileName:'Google Sheets',columns:t.columns,createdAt:Date.now(),charts:autoCharts(t.columns,t.rows),cleanLog:cleanInfo(t),source:{type:'gsheet',id:src.id,gid:src.gid,syncedAt:Date.now()}};
       await saveBase(meta,t.rows);
       if (!S.bases.find(b=>b.id===meta.id)) S.bases.unshift(structuredClone(meta));
@@ -52,7 +55,7 @@ async function syncSheet(meta,silent){
   if (S.dirty){ if(!silent) toast('Salve ou descarte suas edições antes de sincronizar.',true); return; }
   syncing.add(meta.id); const t=silent?null:toast('Buscando dados no Google Sheets…',false,60000);
   try{
-    const tb=autoClean(await fetchSheetTable(src));
+    const tb=autoClean(membersOnly(await fetchSheetTable(src)));
     if (S.currentId!==meta.id||S.dirty||!S.rows) return;
     const m=structuredClone(currentMeta()), old=new Map(m.columns.map(c=>[c.name,c.type])); // mantém os tipos que a pessoa ajustou
     const cols=keepCalcs(m.columns,tb.columns.map(c=>({name:c.name,type:old.get(c.name)||c.type})));

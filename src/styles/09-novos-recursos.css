@@ -1,11 +1,11 @@
 /* Recursos novos: perguntas livres, painel geral, imagem do gráfico e botão de tema */
 
 /* pergunta livre */
-.ask-form{display:flex;align-items:center;gap:8px;position:relative;margin-bottom:12px;max-width:720px}
-.ask-form>svg.ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
-.ask-input{flex:1;min-width:0;height:40px;padding:0 12px 0 36px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-size:14px}
-.ask-input::placeholder{color:var(--text-3)}
-.ask-form .btn{height:40px}
+.ask-form,.cc-form{display:flex;align-items:center;gap:8px;position:relative;margin-bottom:12px;max-width:720px}
+.ask-form>svg.ico,.cc-form>svg.ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
+.ask-input,.cc-input{flex:1;min-width:0;height:40px;padding:0 12px 0 36px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text-strong);font-size:14px}
+.ask-input::placeholder,.cc-input::placeholder{color:var(--text-3)}
+.ask-form .btn,.cc-form .btn{height:40px}
 .free-ask{display:flex;flex-direction:column;gap:12px}
 .fa-understood{font-size:12.5px;color:var(--text-2);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;line-height:1.5}
 .fa-understood b{color:var(--text-3);font-weight:500}
@@ -43,3 +43,20 @@
 @media (max-width:860px){
   .chart-card .icon-btn[title="Ocupar a largura toda"],.chart-card .icon-btn[title="Deixar no tamanho normal"],.chart-card .drag-h{display:none}
 }
+
+/* chat de gráficos (aba Gráficos) */
+.cc{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.cc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.cc-h{font-size:14px;font-weight:600;color:var(--text-strong)}
+.cc-sub{font-size:12.5px;margin-top:2px}
+.cc-log{display:flex;flex-direction:column;gap:10px;max-height:640px;overflow-y:auto;margin-bottom:12px}
+.cc-log:empty{display:none}
+.cc-empty p{font-size:13px;color:var(--text-2);margin:0 0 10px;line-height:1.5}
+.cc-msg{font-size:13.5px;line-height:1.5}
+.cc-msg p{margin:6px 0}
+.cc-msg.user{align-self:flex-end;max-width:80%;background:var(--accent);color:var(--on-accent,#fff);padding:8px 12px;border-radius:12px 12px 2px 12px}
+.cc-msg.bot{align-self:stretch;border:1px solid var(--border);border-radius:12px 12px 12px 2px;padding:10px 12px;background:var(--surface-2)}
+.cc-title{font-weight:600;color:var(--text-strong);margin:10px 0 4px}
+.cc-msg .chart-box{height:280px;position:relative;background:var(--surface);border-radius:8px;padding:6px}
+.cc-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12.5px}
+.cc-form{margin-bottom:0;max-width:none}

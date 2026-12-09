@@ -1,5 +1,8 @@
 import { tyIcon } from '../app/render.js';
-import { el, nf } from '../core/utils.ts';
+import { el, nf, uid8 } from '../core/utils.ts';
+import { parseFinanceReport } from './finance-report.js';
+import { expandMembers } from './members-import.js';
+import { wideFormTable } from './wide-form.js';
 import { display, findDate, parseDate, parseNum } from '../core/values.ts';
 import { categorizeTable } from '../features/categorize.js';
 import { tableFromAoa } from './spreadsheet.js';
@@ -189,9 +192,28 @@ async function readDocument(file,status){
   const lines=pages.map(toLines);
   const text=lines.map(ls=>ls.map(l=>l.text).join('\n')).join('\n\n— nova página —\n\n');
   const year=(text.match(/\b(20\d{2})\b/)||[])[1];
+  const base=file.name.replace(/\.[^.]+$/,'');
+  // relatório financeiro mensal (entradas, saídas por categoria, saldos): vira uma planilha com abas, já conferida
+  const fin=parseFinanceReport(lines.flat());
+  if (fin){
+    const g={id:uid8(),name:base}, tables=[];
+    for (const ft of fin.tables){ const t=tableFromAoa(ft.aoa); if(!t||!t.rows.length) continue; Object.assign(t,{name:ft.label,sheetLabel:ft.label,group:g,fileName:file.name,preLog:ft.log}); tables.push(t); }
+    if (tables.length) return {tables,method,text,pages:pages.length,structured:true,kind:'finance',notes:fin.mismatches};
+  }
+  // planilha larga impressa em PDF (ex.: respostas de formulário): cada trecho do PDF é uma célula
+  if (method==='texto'){
+    const wf=wideFormTable(pages);
+    const wt=wf&&tableFromAoa(wf);
+    if (wt&&wt.rows.length>=3){
+      Object.assign(wt,{name:base,fileName:file.name});
+      const mem=expandMembers(wt,base);
+      if (mem) return {tables:mem.tables,method,text,pages:pages.length,structured:true,kind:'members',notes:mem.info.badBirth.length?[`${mem.info.badBirth.length} ${mem.info.badBirth.length===1?'data de nascimento parece errada':'datas de nascimento parecem erradas'}: ${mem.info.badBirth.slice(0,6).join(', ')}${mem.info.badBirth.length>6?'…':''}.`]:[],dup:mem.info.dup};
+      return {tables:[wt],method,text,pages:pages.length,structured:true,kind:'wide'};
+    }
+  }
   let aoas=extractTables(lines), structured=true;
   if (!aoas.length){ const fb=fallbackTable(lines.flat(),year); aoas=[fb.aoa]; structured=fb.structured; }
-  const base=file.name.replace(/\.[^.]+$/,''), tables=[];
+  const tables=[];
   aoas.forEach((aoa,i)=>{ if(aoa.length<2) return; const t=tableFromAoa(aoa); if(!t) return; enrichStatement(t); categorizeTable(t); t.name=aoas.length>1?`${base} — tabela ${i+1}`:base; t.fileName=file.name; tables.push(t); });
   return {tables,method,text,pages:pages.length,structured};
 }
@@ -209,6 +231,16 @@ function previewDocImport(file,res){
         el('span',{class:'chip',text:res.method==='ocr'?'Lido por imagem (OCR)':'Texto do PDF'}),
         el('span',{class:'chip',text:`${nf.format(total)} ${total===1?'linha':'linhas'}`}),
         res.tables.length>1?el('span',{class:'chip',text:`${res.tables.length} tabelas`}):null)];
+    if (res.kind==='members'){
+      parts.push(el('div',{class:'doc-ok',text:`Reconhecemos um cadastro de membros. Ele vira uma planilha com abas: “Membros” (uma pessoa por linha, com idade, faixa etária e mês de aniversário calculados e as respostas livres agrupadas) e “Cursos e ministérios” (quem fez cada curso e quem quer servir em cada área).${res.dup?` ${res.dup} ${res.dup===1?'cadastro repetido foi juntado':'cadastros repetidos foram juntados'} (fica o mais recente).`:''} As respostas originais continuam em colunas ao lado.`}));
+      parts.push(el('div',{class:'doc-warn',text:'Este PDF é uma planilha larga impressa: confira algumas linhas. Textos longos que quebram dentro da célula podem cair na pessoa de cima ou de baixo. Para dados exatos e sempre atualizados, conecte a planilha do Google (Novo › Google Sheets) ou baixe-a em Excel.'}));
+      if (res.notes&&res.notes.length) parts.push(el('div',{class:'doc-warn'},el('b',{text:'Para conferir: '}),res.notes.join(' ')));
+    }
+    if (res.kind==='wide') parts.push(el('div',{class:'doc-warn',text:'Este PDF parece uma planilha larga impressa: confira algumas linhas. Para dados exatos, prefira a planilha original em Excel ou conecte o Google Sheets.'}));
+    if (res.kind==='finance'){
+      parts.push(el('div',{class:'doc-ok',text:'Reconhecemos um relatório financeiro mensal. Ele vira uma planilha com abas: cada lançamento numa linha (sem as linhas de subtotal, que somariam em dobro), um resumo que confere os totais do relatório com a soma dos lançamentos e, se houver, os saldos de cada conta.'}));
+      if (res.notes&&res.notes.length) parts.push(el('div',{class:'doc-warn'},el('b',{text:'A conferência encontrou diferenças no relatório:'}),el('ul',{},res.notes.map(n=>el('li',{text:n})))));
+    }
     if (!res.structured) parts.push(el('div',{class:'doc-warn',text:'Não encontramos uma tabela organizada neste arquivo. Cada linha de texto será importada como um registro na coluna "Texto".'}));
     else if (res.method==='ocr') parts.push(el('div',{class:'doc-warn',text:'O texto foi lido a partir da imagem. Confira nomes e valores: o reconhecimento pode errar em imagens borradas ou tortas.'}));
     for (const t of res.tables){

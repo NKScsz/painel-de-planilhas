@@ -12,6 +12,7 @@ import { mergeSheets, readWorkbook, tableFromAoa } from './spreadsheet.js';
 import { enrichStatement } from './pdf-image.js';
 import { categorizeTable } from '../features/categorize.js';
 import { mergedLabel } from '../core/groups.js';
+import { expandMembers } from './members-import.js';
 import { nfeTable } from './nfe.ts';
 import { decodeOfx, parseOfx } from './ofx.ts';
 
@@ -45,7 +46,8 @@ async function handleFiles(files){
         const mg=mergeSheets(await readWorkbook(f),f.name);
         // abas de formatos diferentes: uma planilha só, com as abas para escolher lá dentro
         if (mg.tables.length>1){ const g={id:uid8(),name:f.name.replace(/\.[^.]+$/,'')}; for (const tb of mg.tables){ tb.group=g; tb.sheetLabel=tb.mergedSheets?mergedLabel(tb.mergedSheets):(tb.sheet||tb.name); } }
-        tables.push(...mg.tables);
+        // cadastro de membros (ex.: respostas do Google Forms): vira abas "Membros" e "Cursos e ministérios"
+        for (const tb of mg.tables){ tb.fileName=tb.fileName||f.name; const mem=expandMembers(tb,f.name.replace(/\.[^.]+$/,''),tb.group||null); if(mem) tables.push(...mem.tables); else tables.push(tb); }
         if (mg.merged) mergeNotes.push(`As ${mg.merged} abas de “${f.name}” com as mesmas colunas viraram uma tabela só (a coluna “${mg.srcCol}” mostra de qual aba veio cada linha).${mg.apart.length?` ${mg.apart.join(', ')} ${mg.apart.length===1?'tem':'têm'} outro formato e ficou como aba separada dentro da mesma planilha.`:''}`);
       }
       else toast(`Formato não suportado: “${f.name}”. Use planilha, PDF, imagem, XML de nota fiscal ou extrato OFX.`,true,6000);

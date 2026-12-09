@@ -26,6 +26,51 @@ function autoCharts(columns,rows,limit=9){
     if (s.type==='pivot'&&r.pivot&&r.pivot.rows.length<3) return;
     delete s.min; out.push({id:uid8(),...s});
   };
+  const has=n=>columns.some(c=>c.name===n);
+  /* Relatório financeiro mensal (lido de PDF): gráficos que respondem o que quem recebe o relatório pergunta —
+     entrou mais do que saiu? para onde foi o dinheiro? de onde veio? quais foram os maiores gastos? */
+  if (has('Movimento')&&has('Categoria')&&has('Descrição')&&has('Meio de pagamento')&&has('Valor')){
+    const E={col:'Movimento',val:'Entrada'}, Sd={col:'Movimento',val:'Saída'}, dt=columns.find(c=>c.type==='date');
+    add({type:'bar',x:'Movimento',y:'Valor',agg:'sum',abs:true,title:'Entradas x saídas do mês',why:'Quanto entrou e quanto saiu. Se a barra de saídas for maior, o mês fechou no negativo.'});
+    add({type:'hbar',x:'Categoria',y:'Valor',agg:'sum',abs:true,filter:Sd,title:'Para onde foi o dinheiro',why:'Total gasto em cada categoria de despesa, com a fatia de cada uma no total de saídas.'});
+    add({type:'pie',x:'Categoria',y:'Valor',agg:'sum',filter:E,title:'De onde veio o dinheiro',why:'A fatia de cada origem (dízimos, ofertas, eventos, rendimentos…) no total que entrou.'});
+    add({type:'hbar',x:'Descrição',y:'Valor',agg:'sum',abs:true,filter:Sd,title:'Maiores despesas',why:'Os pagamentos que mais pesaram no mês (lançamentos com o mesmo nome são somados).'});
+    if (dt) add({type:'bar',x:dt.name,y:'Valor',agg:'sum',abs:true,filter:Sd,wide:true,title:'Saídas ao longo do mês',why:'Em que dias saiu mais dinheiro. Só entram os lançamentos que têm dia no relatório.',min:3});
+    add({type:'pivot',x:'Categoria',y:'Valor',agg:'sum',series:'Movimento',wide:true,title:'Tabela: categorias × entradas e saídas',why:'O valor exato de cada categoria, separado em entradas e saídas (saídas com sinal negativo).'});
+    add({type:'pie',x:'Meio de pagamento',y:'Valor',agg:'sum',abs:true,filter:Sd,title:'Saídas por forma de pagamento',why:'Quanto foi pago por Pix, boleto, débito automático e outras formas.'});
+    add({type:'pie',x:'Meio de pagamento',y:'Valor',agg:'sum',filter:E,title:'Entradas por conta de recebimento',why:'Em que conta ou meio cada valor recebido caiu.'});
+    if (out.length>=3) return out;
+  }
+  /* Cadastro de membros: crescimento, perfil (idade, estado civil), envolvimento (pequeno grupo, servir) e
+     de onde as pessoas vêm — o que a liderança acompanha na membresia. */
+  if (has('Nome')&&has('Faixa etária')&&(has('Quer servir')||has('Pequeno grupo')||has('Estado civil'))){
+    const cad=columns.find(c=>c.name==='Cadastro em'&&c.type==='date');
+    if (cad) add({type:'line',x:'Cadastro em',y:'',agg:'count',wide:true,title:'Novos cadastros ao longo do tempo',why:'Quantas pessoas se cadastraram como membro em cada período: mostra os momentos de crescimento da igreja.',min:3});
+    add({type:'bar',x:'Faixa etária',y:'',agg:'count',title:'Membros por faixa etária',why:'Quantas pessoas há em cada faixa de idade. Ajuda a planejar ministérios (kids, jovens, casais, melhor idade).'});
+    if (has('Pequeno grupo')) add({type:'pie',x:'Pequeno grupo',y:'',agg:'count',skipEmpty:true,title:'Participam de pequeno grupo?',why:'Quantos membros já estão num pequeno grupo e quantos ainda não: quem está fora é quem mais precisa de convite e cuidado.'});
+    if (has('Quer servir')) add({type:'pie',x:'Quer servir',y:'',agg:'count',skipEmpty:true,title:'Disposição para servir',why:'Quem já serve, quem quer servir, quem ainda não sabe onde e quem prefere esperar. Os que querem mas não sabem onde são os primeiros a procurar.'});
+    if (has('Como conheceu')) add({type:'hbar',x:'Como conheceu',y:'',agg:'count',skipEmpty:true,title:'Como as pessoas conheceram a igreja',why:'As respostas livres agrupadas por origem (amigos, família, redes sociais…): mostra o que mais traz gente nova.'});
+    if (has('Estado civil')) add({type:'pie',x:'Estado civil',y:'',agg:'count',skipEmpty:true,title:'Estado civil',why:'Como os membros se dividem por estado civil.'});
+    if (has('Mês de aniversário')) add({type:'bar',x:'Mês de aniversário',y:'',agg:'count',skipEmpty:true,wide:true,title:'Aniversariantes por mês',why:'Quantos membros fazem aniversário em cada mês. Para ver os nomes, filtre o mês na aba Dados.'});
+    if (has('Tem filhos')) add({type:'pie',x:'Tem filhos',y:'',agg:'count',skipEmpty:true,title:'Membros com filhos',why:'Quantos membros têm filhos: ajuda a dimensionar o ministério infantil.'});
+    if (out.length>=3) return out;
+  }
+  if (has('Nome')&&has('Tipo')&&has('Item')&&rows.some(r=>/^(Curso feito|Ministério de interesse)$/.test(String(r[columns.findIndex(c=>c.name==='Tipo')])))){
+    add({type:'hbar',x:'Item',y:'',agg:'count',filter:{col:'Tipo',val:'Curso feito'},title:'Quantos fizeram cada curso',why:'Número de membros que já fizeram cada curso da igreja.',min:1});
+    add({type:'hbar',x:'Item',y:'',agg:'count',filter:{col:'Tipo',val:'Ministério de interesse'},title:'Em que área querem servir',why:'Quantas pessoas citaram cada área ao responder se querem servir. Uma pessoa pode citar mais de uma.',min:1});
+    if (out.length) return out;
+  }
+  if (has('Conta')&&has('Saldo atual')&&has('Saldo anterior')){ // saldos por conta
+    add({type:'hbar',x:'Conta',y:'Saldo atual',agg:'sum',title:'Onde está o dinheiro',why:'Saldo atual de cada conta, com a fatia de cada uma no total guardado.'});
+    if (has('Variação')) add({type:'hbar',x:'Conta',y:'Variação',agg:'sum',title:'Quanto cada conta cresceu ou caiu no mês',why:'Saldo atual menos o saldo anterior: valores negativos mostram as contas que diminuíram.'});
+    add({type:'pie',x:'Conta',y:'Saldo atual',agg:'sum',title:'Divisão do saldo entre as contas',why:'A fatia de cada conta no saldo total.'});
+    if (out.length) return out;
+  }
+  if (has('Indicador')&&has('Conferência')&&has('Diferença')){ // resumo conferido do relatório
+    add({type:'hbar',x:'Indicador',y:'Diferença',agg:'sum',abs:true,filter:{col:'Conferência',val:'Não confere'},min:1,title:'Diferenças encontradas na conferência',why:'Totais do relatório que não batem com a soma dos lançamentos, e de quanto é a diferença. Vale revisar esses itens.'});
+    if (!out.length) add({type:'hbar',x:'Indicador',y:'Valor informado',agg:'sum',filter:{col:'Conferência',val:'Confere'},min:1,title:'Totais conferidos',why:'Todos estes totais do relatório batem com a soma dos lançamentos.'});
+    return out;
+  }
   // medidas: dinheiro primeiro, depois quantidades; ignora saldo, ano/mês e números que são códigos (pedido, nº, id…)
   const isCodeNum=(c,i)=>/(^id\b|pedido|n[uú]mero|c[oó]digo|^n[ºo°.]|nota|matr[ií]cula)/i.test(c.name)||(()=>{ const j=columns.indexOf(c); const v=rows.map(r=>r[j]).filter(x=>typeof x==='number'); return v.length>10&&v.every(Number.isInteger)&&new Set(v).size===v.length; })();
   const prio=n=>/valor|total|receita|fatur|venda|pre[cç]o|custo|despesa|lucro|montante|quantia|amount|pago|recebido/i.test(n)?0:/quantidade|qtd/i.test(n)?1:2;

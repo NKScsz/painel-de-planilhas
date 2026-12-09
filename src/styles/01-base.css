@@ -304,6 +304,8 @@ table.data td input{width:100%;min-width:80px;border:1px solid var(--accent);bor
 .doc-meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chip{font-size:12px;padding:3px 9px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--text-2)}
 .doc-warn{font-size:13px;padding:9px 12px;border-radius:10px;border:1px solid #eda100;background:rgba(237,161,0,.1);margin-bottom:12px}
+.doc-ok{font-size:13px;padding:9px 12px;border-radius:10px;border:1px solid var(--accent);background:var(--new-bg);margin-bottom:12px}
+.doc-warn ul{margin:6px 0 0;padding-left:18px}.doc-warn li{margin:2px 0}
 .doc-tbl-head{margin:12px 0 6px;font-size:13px}
 .doc-tbl{box-shadow:none}
 .doc-raw{margin-top:14px;font-size:13px}

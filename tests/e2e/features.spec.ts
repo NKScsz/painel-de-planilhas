@@ -133,3 +133,20 @@ test('lê um extrato em PDF e abre a conferência antes de importar', async ({ p
   await expect(page.locator('[role=dialog]')).toContainText('Padaria');
   expect(errors).toEqual([]);
 });
+
+test('chat de gráficos: pede, ajusta conversando e adiciona ao painel', async ({ page }) => {
+  const errors = trackErrors(page);
+  await openDemo(page);
+  const before = await page.locator('.chart-card').count();
+  await page.locator('.cc-input').fill('pizza do valor total por categoria');
+  await page.locator('.cc-input').press('Enter');
+  const bot = page.locator('.cc-msg.bot');
+  await expect(bot.last().locator('.fa-understood')).toContainText('pizza');
+  await page.locator('.cc-input').fill('agora em barras');
+  await page.locator('.cc-input').press('Enter');
+  await expect(bot).toHaveCount(2);
+  await expect(bot.last().locator('.fa-understood')).toContainText('colunas');
+  await bot.last().getByRole('button', { name: 'Adicionar ao painel' }).click();
+  await expect(page.locator('.chart-card')).toHaveCount(before + 1);
+  expect(errors).toEqual([]);
+});
