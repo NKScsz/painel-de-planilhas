@@ -18,8 +18,8 @@ let downloads={ save:async({filename,data})=>{
   const url=URL.createObjectURL(blob); const a=el('a',{href:url,download:filename});
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),4000);
 }};
-// versão do GitHub Pages: só demonstração, sem login (os dados ficam na aba)
-const NO_LOGIN=/.github.io$/i.test(location.hostname);
+// true = versão só de demonstração, sem login (os dados ficam na aba). Hoje o login Google vale em todos os endereços.
+const NO_LOGIN=false;
 const firebaseConfigured=()=>!!(window.firebase && FIREBASE_CONFIG.apiKey && !/COLE_AQUI/.test(FIREBASE_CONFIG.apiKey) && !/SEU-PROJETO/.test(FIREBASE_CONFIG.projectId));
 
 // app instalável (PWA): service worker e botão "Instalar app"
